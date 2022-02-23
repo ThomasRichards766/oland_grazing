@@ -1,23 +1,28 @@
 library(tidyverse)
-library(lme4)
 library(patchwork)
 library(readr)
+
+library(lme4)
+library(lmerTest)
+library(extraoperators)
+library(JWileymisc)
+library(multilevelTools)
 
 
 
 ###### import data #####
 
 #leaf mass data
-leafdata <- read_table2("leafmass_data.csv")
+leafdata  <- read_table2("Documents/GitHub/oland_grazing/leafmass_data.csv")
 leafdata$fl_height <- as.numeric(leafdata$fl_height)
 head(leafdata)
 
 #leaf area data
-leafareaResults <- read_csv("Results_cleaned.csv")
+leafareaResults <- read_csv("Documents/GitHub/oland_grazing/Results_cleaned.csv")
 head(leafareaResults)
 
 #leaf area summary
-leafareaSummary <- read.csv("Summary_cleaned.csv")
+leafareaSummary <- read.csv("Documents/GitHub/oland_grazing/Summary_cleaned.csv")
 head(leafareaSummary)
 
 
@@ -239,18 +244,96 @@ ggplot(full_leafdata)+
 # https://cran.r-project.org/web/packages/multilevelTools/vignettes/lmer-vignette.html
 
 
+##### models - anthyllis #####
+
+dat_an <- full_leafdata[full_leafdata$species == "AN",]
+
+unique(dat_an$site)
+
+#m=lmer(Area~treat+species+(1|site), data=full_leafdata)
+
+m1=lm(log(Area)~treat+site, dat_an)
+m2=lm(log(leaf.Drywt)~treat+site, dat_an)
+m3=lm(log(LMA)~treat+site, dat_an)
 
 
-head(full_leafdata, 15)
+anova(m1)
+anova(m2)
+anova(m3)       
+summary(m3)
 
-m=lmer(log(Area)~treat+species+(1|site),data=full_leafdata)
-m1=lm(log(Area)~treat*species*site,data=full_leafdata)
-m2=lm(Area~treat, data = full_leafdata)
-
-anova(m, m1, m2)
-summary(m)
-Anova(m)
-
-plot(m1)        
+#AN (not enough replication for interaction term)
+#treat sig. Area
+#site sig dry.wt
+#treat, site sig. LMA
 
 
+##### models - Potentilla #####
+
+dat_po <- full_leafdata[full_leafdata$species == "PO",]
+
+unique(dat_po$site)
+
+m4=lm(log(Area)~treat*site, dat_po)
+m5=lm(log(leaf.Drywt)~treat*site, dat_po)
+m6=lm(log(LMA)~treat*site, dat_po)
+
+
+anova(m4)
+summary(m4)
+anova(m5)
+anova(m6)  
+summary(m6)
+plot(m9)
+
+# PO
+# site, treatment and interaction sig. Area
+# site, treatment and interaction sig. dry wt
+# only site sig LMA
+
+
+##### models - Plantago #####
+
+dat_pl <- full_leafdata[full_leafdata$species == "PL",]
+
+unique(dat_pl$site)
+
+m7=lm(log(Area)~treat*site, dat_pl)
+m8=lm(log(leaf.Drywt)~treat*site, dat_pl)
+m9=lm(log(LMA)~treat*site, dat_pl)
+
+
+anova(m7)
+summary(m7)
+anova(m8)
+anova(m9)
+summary(m9)
+plot(m9)
+
+
+#PL
+#site, treat, not interaction sig, Area
+#site, treat, not interaction(but marginally) sig, drywt
+
+
+##### models - Plantago #####
+
+dat_fi <- full_leafdata[full_leafdata$species == "FI",]
+
+unique(dat_fi$site)
+
+m10=lm(log(Area)~treat*site, dat_fi)
+m11=lm(log(leaf.Drywt)~treat*site, dat_fi)
+m12=lm(log(LMA)~treat*site, dat_fi)
+
+
+anova(m10)
+summary(m10)
+anova(m11)
+anova(m12)
+summary(m12)
+plot(m12)
+
+#treat, site, interaction sig for Area
+#treat, site, interaction sig for drywt
+#treat, site(0.051),  not interaction sig for LMA
