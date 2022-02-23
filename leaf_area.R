@@ -150,6 +150,12 @@ LMA_plot / Area_plot / Drywt_plot
 
 ##### models #####
 
+# add model diagnostics and structure from 
+# https://cran.r-project.org/web/packages/multilevelTools/vignettes/lmer-vignette.html
+
+
+
+
 head(full_leafdata, 15)
 
 m=lmer(log(Area)~treat+species+(1|site),data=full_leafdata)
