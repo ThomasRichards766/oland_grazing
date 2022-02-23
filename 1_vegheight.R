@@ -76,4 +76,32 @@ stat.test <- stat.test %>%
 height_plot + stat_pvalue_manual(stat.test, label = "p.signif")
 
 
+##### working #####
+#vegetation height
+veg_height <- read_delim("veg_height_21.csv",  ";", escape_double = FALSE,  trim_ws = TRUE)
+
+vh <- 
+  veg_height %>% 
+  select(1:3) %>% 
+  filter(Site != "Torpmossen") %>% 
+  group_by(Site, Treatment) %>% 
+  summarise(min = min(VegHeight), max = max(VegHeight), mean = mean(VegHeight), var = sd(VegHeight))
+
+vh
+
+
+ggplot(vh, aes(x= Treatment, y = mean, colour = Site))+
+  geom_jitter(width = 0.05)+
+  ylab("Vegetation Height")+
+  #facet_wrap((.~Site))+
+  theme_classic()
+
+ggplot(veg_height, aes(x= Treatment, y = VegHeight))+
+  geom_violin()+
+  geom_jitter(width = 0.1, alpha = 0.3, aes ( colour = Site))+
+  ylab("Vegetation Height")+
+  #facet_wrap((.~Site))+
+  theme_classic()
+
+
 
