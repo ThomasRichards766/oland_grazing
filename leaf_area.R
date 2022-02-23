@@ -1,0 +1,166 @@
+library(tidyverse)
+library(lme4)
+library(patchwork)
+
+
+leafareaResults <- read.csv("~/Dropbox/projects/Öland_grazing_succession/LEAF_IMAGE/output/Results_cleaned.csv")
+leafareaSummary <- read.csv("~/Dropbox/projects/Öland_grazing_succession/LEAF_IMAGE/output/Summary_cleaned.csv")
+
+
+
+
+head(leafareaResults)
+head(leafareaSummary)
+
+
+
+#clean summmary table
+LA_sum <- 
+  leafareaSummary %>% 
+  rename(Label = Slice) %>% 
+  group_by(Label) %>% 
+  #mutate(rank = seq_along(Label)) %>% 
+  separate(Label, into =c( "code"), sep = -4) %>% # split ID code into components
+  separate(code, into =c("site", "code"), sep = 2) %>% # split ID code into components
+  separate(code, into =c("treat", "code"), sep = 1) %>% # split ID code into components
+  separate(code, into =c("species", "rep"), sep = 2) %>% # split ID code into components
+  mutate(treat = recode(treat, E = "exclosure", C = "control", `3` = "exclosure")) %>% #correct error in treatment (3= E)
+  select(site, treat, species, rep, Count, Total.Area)
+LA_sum
+
+
+
+
+#clean individual leaf measures table
+
+LA <- 
+  leafareaResults %>% 
+  group_by(Label) %>% 
+  mutate(rank = seq_along(Label)) %>% 
+  separate(Label, into =c( "code"), sep = -4) %>% # split ID code into components
+  separate(code, into =c("site", "code"), sep = 2) %>% # split ID code into components
+  separate(code, into =c("treat", "code"), sep = 1) %>% # split ID code into components
+  separate(code, into =c("species", "rep"), sep = 2) %>% # split ID code into components
+  mutate(treat = recode(treat, E = "exclosure", C = "control", `3` = "exclosure")) %>% #correct error in treatment (3= E)
+  select(site, treat, species, rep,rank, Area, Perim = Perim.)
+LA
+
+#join summary
+
+# as there are two individual leaves per image and only 1 measure of leaf weight for both leaves combined, 
+# I need to calculate the proportion of mass per leaf based on proportion of area (assume SLA is =)
+
+full_leafdata <- 
+  LA %>% 
+  left_join(LA_sum) %>%  #add total leaf area 
+  mutate(prop.Area = Area/Total.Area) %>% #calculate proportions of total area for each leaf in image
+  left_join(leaf_wt) %>% # add leaf dry weight
+  mutate(leaf.Drywt = dry_weight_2/prop.Area) %>% #calculate proportion of total weight based on leaf area
+  mutate(SLA = Area/leaf.Drywt) %>% 
+  mutate(LMA = leaf.Drywt/Area)#mutate(Area.mm = Area/8.365)
+
+
+
+head(full_leafdata)
+#View(full_leafdata)
+
+
+full_leafdata[full_leafdata$species == "F1",]
+
+#function to add sample size
+give.n <- function(x){
+  return(c(y = mean(x), label = length(x)))
+}
+
+#function to calculate stats/remove outliers
+calc_boxplot_stat <- function(x) {
+  coef <- 1.5
+  n <- sum(!is.na(x))
+  # calculate quantiles
+  stats <- quantile(x, probs = c(0.0, 0.25, 0.5, 0.75, 1.0))
+  names(stats) <- c("ymin", "lower", "middle", "upper", "ymax")
+  iqr <- diff(stats[c(2, 4)])
+  # set whiskers
+  outliers <- x < (stats[2] - coef * iqr) | x > (stats[4] + coef * iqr)
+  if (any(outliers)) {
+    stats[c(1, 5)] <- range(c(stats[2:4], x[!outliers]), na.rm = TRUE)
+  }
+  return(stats)
+}
+
+
+LMA_plot <- ggplot(full_leafdata, aes(x= treat, y = LMA))+
+  #geom_jitter()+
+  #geom_boxplot(outlier.shape = NA)+
+stat_summary(fun.data = calc_boxplot_stat, geom="boxplot") + 
+  facet_wrap(~species, scales="free")+
+  theme_bw()
+
+
+
+Area_plot <- ggplot(full_leafdata, aes(x= treat, y = Area))+
+  #geom_jitter()+
+  geom_boxplot()+
+  facet_wrap((species~.), scale = "free")+
+  theme_bw()
+
+
+Drywt_plot <- ggplot(full_leafdata, aes(x= treat, y = leaf.Drywt))+
+  #geom_jitter()+
+  geom_boxplot()+
+  facet_wrap((species~.), scale = "free")+
+  theme_bw()
+
+
+#VH_summary <- 
+  full_leafdata %>% 
+ 
+  group_by(species, treat) %>% 
+  summarise(
+    mean = mean(Area, na.rm = TRUE),
+    sd = sd(Area, na.rm = TRUE),
+    n = n())
+
+
+
+ggplot(full_leafdata)+
+  geom_jitter(data = full_leafdata, aes(x= treat, y =Area, colour = treat, alpha = 0.05), width = 0.15)+
+  #geom_point( aes(x=treat, y=mean), stat="identity", fill="skyblue", alpha=0.7) +
+  #geom_errorbar( aes(x=treat, ymin=mean-sd, ymax=mean+sd), width=0.1)+
+  #stat_summary(fun.y=mean, geom="point", color="Black")+
+  facet_wrap(.~ species, ncol = 2, scale = "free")+
+  theme_classic()+
+  
+  
+  NULL
+
+
+
+
+
+
+
+
+
+
+
+#combined plots
+LMA_plot / Area_plot / Drywt_plot
+
+
+##### models #####
+
+head(full_leafdata, 15)
+
+m=lmer(log(Area)~treat+species+(1|site),data=full_leafdata)
+m1=lm(log(Area)~treat*species*site,data=full_leafdata)
+m2=lm(Area~treat, data = full_leafdata)
+
+anova(m, m1, m2)
+summary(m)
+Anova(m)
+
+plot(m1)        
+        
+        
+                
