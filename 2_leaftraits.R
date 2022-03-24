@@ -8,6 +8,8 @@ library(extraoperators)
 library(JWileymisc)
 library(multilevelTools)
 
+library(ggrepel)
+
 
 
 ###### import data #####
@@ -39,7 +41,7 @@ leaf_wt <-
   mutate(flowering = ifelse(fl_height =="V", 0, 1)) %>% #add new col for vegetative/flowering
   mutate(fl_height = ifelse(fl_height > 0, fl_height, "NA")) %>% # add NA for species with no measurement
   mutate(fl_height = ifelse(fl_height =="V", "NA", fl_height)) %>% # replace V with NA (vegetative is now a new variable)
-  mutate(N = replace_na(N, 2)) %>% 
+  mutate(N = replace_na( N,"2")) %>% 
   mutate(N = recode(N, '?' = 'NA')) %>% #recode uncertain values as NA
   mutate(N = as.double(N)) %>% 
   mutate(treat = recode(treat, E = "exclosure", C = "control", `3` = "exclosure")) %>% #correct error in treatment (3= E)
@@ -112,7 +114,8 @@ LA <-
   mutate(treat = recode(treat, E = "exclosure", C = "control", `3` = "exclosure")) %>% #correct error in treatment (3= E)
   select(site, treat, species, rep,rank, Area, Perim = Perim.)
 LA
-
+unique(LA$site)
+unique(leaf_wt$site)
 #join summary
 
 # as there are two individual leaves per image and only 1 measure of leaf weight for both leaves combined, 
@@ -129,121 +132,233 @@ full_leafdata <-
 
 
 
-head(full_leafdata)
-#View(full_leafdata)
+#head(full_leafdata)
+##View(full_leafdata)
+#
+#
+#full_leafdata[full_leafdata$species == "F1",]
+#
+##function to add sample size
+#give.n <- function(x){
+#  return(c(y = mean(x), label = length(x)))
+#}
+#
+##function to calculate stats/remove outliers
+#calc_boxplot_stat <- function(x) {
+#  coef <- 1.5
+#  n <- sum(!is.na(x))
+#  # calculate quantiles
+#  stats <- quantile(x, probs = c(0.0, 0.25, 0.5, 0.75, 1.0))
+#  names(stats) <- c("ymin", "lower", "middle", "upper", "ymax")
+#  iqr <- diff(stats[c(2, 4)])
+#  # set whiskers
+#  outliers <- x < (stats[2] - coef * iqr) | x > (stats[4] + coef * iqr)
+#  if (any(outliers)) {
+#    stats[c(1, 5)] <- range(c(stats[2:4], x[!outliers]), na.rm = TRUE)
+#  }
+#  return(stats)
+#}
+#
+#
+#LMA_plot <- ggplot(full_leafdata, aes(x= treat, y = LMA))+
+#  #geom_jitter()+
+#  #geom_boxplot(outlier.shape = NA)+
+#  stat_summary(fun.data = calc_boxplot_stat, geom="boxplot") + 
+#  facet_wrap(~species, scales="free")+
+#  theme_classic()+
+#  theme(#aspect.ratio = 1,
+#    #axis.line.x = element_line(colour = "black"),
+#    strip.background = element_blank(),
+#    strip.placement = "outside",
+#    strip.text.y = element_text(size = 12)
+#  )
+#
+#
+#
+#Area_plot <- ggplot(full_leafdata, aes(x= treat, y = Area))+
+#  #geom_jitter()+
+#  geom_boxplot()+
+#  facet_wrap((species~.), scale = "free")+
+#  theme_classic()+
+#  theme(#aspect.ratio = 1,
+#    #axis.line.x = element_line(colour = "black"),
+#    strip.background = element_blank(),
+#    strip.placement = "outside",
+#    strip.text.y = element_text(size = 12)
+#  )
+#
+#
+#Drywt_plot <- ggplot(full_leafdata, aes(x= treat, y = leaf.Drywt))+
+#  #geom_jitter()+
+#  geom_boxplot()+
+#  facet_wrap((species~.), scale = "free")+
+#  theme_classic()+
+#  theme(#aspect.ratio = 1,
+#    #axis.line.x = element_line(colour = "black"),
+#    strip.background = element_blank(),
+#    strip.placement = "outside",
+#    strip.text.y = element_text(size = 12)
+#  )
+#
+##combined boxplot
+#LMA_plot / Area_plot / Drywt_plot
+#
+#
 
-
-full_leafdata[full_leafdata$species == "F1",]
-
-#function to add sample size
-give.n <- function(x){
-  return(c(y = mean(x), label = length(x)))
-}
-
-#function to calculate stats/remove outliers
-calc_boxplot_stat <- function(x) {
-  coef <- 1.5
-  n <- sum(!is.na(x))
-  # calculate quantiles
-  stats <- quantile(x, probs = c(0.0, 0.25, 0.5, 0.75, 1.0))
-  names(stats) <- c("ymin", "lower", "middle", "upper", "ymax")
-  iqr <- diff(stats[c(2, 4)])
-  # set whiskers
-  outliers <- x < (stats[2] - coef * iqr) | x > (stats[4] + coef * iqr)
-  if (any(outliers)) {
-    stats[c(1, 5)] <- range(c(stats[2:4], x[!outliers]), na.rm = TRUE)
-  }
-  return(stats)
-}
-
-
-LMA_plot <- ggplot(full_leafdata, aes(x= treat, y = LMA))+
-  #geom_jitter()+
-  #geom_boxplot(outlier.shape = NA)+
-  stat_summary(fun.data = calc_boxplot_stat, geom="boxplot") + 
-  facet_wrap(~species, scales="free")+
-  theme_classic2()+
-  theme(#aspect.ratio = 1,
-    #axis.line.x = element_line(colour = "black"),
-    strip.background = element_blank(),
-    strip.placement = "outside",
-    strip.text.y = element_text(size = 12)
-  )
-
-
-
-Area_plot <- ggplot(full_leafdata, aes(x= treat, y = Area))+
-  #geom_jitter()+
-  geom_boxplot()+
-  facet_wrap((species~.), scale = "free")+
-  theme_classic2()+
-  theme(#aspect.ratio = 1,
-    #axis.line.x = element_line(colour = "black"),
-    strip.background = element_blank(),
-    strip.placement = "outside",
-    strip.text.y = element_text(size = 12)
-  )
-
-
-Drywt_plot <- ggplot(full_leafdata, aes(x= treat, y = leaf.Drywt))+
-  #geom_jitter()+
-  geom_boxplot()+
-  facet_wrap((species~.), scale = "free")+
-  theme_classic2()+
-  theme(#aspect.ratio = 1,
-    #axis.line.x = element_line(colour = "black"),
-    strip.background = element_blank(),
-    strip.placement = "outside",
-    strip.text.y = element_text(size = 12)
-  )
-
-#combined plots
-LMA_plot / Area_plot / Drywt_plot
-
-
-
-
+#
 #VH_summary <- 
-full_leafdata %>% 
-  
-  group_by(species, treat) %>% 
+#ull_leafdata %>% 
+# group_by(species, treat, rep) %>% 
+# summarise(
+#   mean = mean(Area, na.rm = TRUE),
+#   sd = sd(Area, na.rm = TRUE),
+#   n = n())
+#
+
+#to deal with within individual variation, I summarise to average trait values across both leaves
+mod_data <- 
+  full_leafdata %>% 
+  group_by(site, species, treat, rep)  %>% 
   summarise(
-    mean = mean(Area, na.rm = TRUE),
-    sd = sd(Area, na.rm = TRUE),
-    n = n())
+    area = mean(Area, na.rm = TRUE),
+    LMA = mean(LMA, na.rm = TRUE),
+    mass = mean(dry_weight_2, na.rm = TRUE),
+    n = n()) %>% 
+  ungroup() %>% 
+  mutate(SP_name = case_when(
+    species == "AN" ~ "A. vulneraria",
+    species == "FI" ~ "F. vulgaris",
+    species == "PO" ~ "P. erecta", 
+    species == "PL" ~ "P. lanceolata")) %>% 
+  mutate(line = seq_along(mass))
 
 
 
-ggplot(full_leafdata)+
-  geom_jitter(data = full_leafdata, aes(x= treat, y =Area, colour = treat, alpha = 0.05), width = 0.15)+
-  #geom_point( aes(x=treat, y=mean), stat="identity", fill="skyblue", alpha=0.7) +
-  #geom_errorbar( aes(x=treat, ymin=mean-sd, ymax=mean+sd), width=0.1)+
-  #stat_summary(fun.y=mean, geom="point", color="Black")+
-  facet_wrap(.~ species, ncol = 2, scale = "free")+
+
+head(mod_data)
+tail(mod_data)
+
+#remove outliers/ measurement errors
+mod_data <- 
+  mod_data %>% 
+  filter(site != "MI") %>% 
+filter(!line %in% c(107, 133, 455))
+
+unique(mod_data$site )
+mod_data %>% 
+  filter(site != "MI")
+
+p_LMA <- ggplot(mod_data)+
+  geom_jitter(data = mod_data, aes(x= treat, y =log(LMA), colour = treat), alpha = 0.5, width = 0.08)+
+  stat_summary(geom = "crossbar", mapping = aes( x= treat, y =log(LMA)), fun = "mean", width = 0.3)+
+  facet_wrap(.~ SP_name, ncol = 2, scale = "free")+
   theme_classic()+
-  
-  
+  theme(strip.background = element_blank(),
+    strip.placement = "outside",
+    strip.text.y = element_text(size = 12))+ 
+  theme(legend.position = "none")+
   NULL
+p_LMA
 
+p_LA<- ggplot(mod_data)+
+  geom_jitter(data = mod_data, aes(x= treat, y =log(area), colour = treat), alpha = 0.5, width = 0.08)+
+  stat_summary(geom = "crossbar", mapping = aes( x= treat, y =log(area)), fun = "mean", width = 0.3)+
+  facet_wrap(.~ SP_name, ncol = 2, scale = "free")+
+  theme_classic()+
+  theme(strip.background = element_blank(),
+    strip.placement = "outside",
+    strip.text.y = element_text(size = 12))+
+  theme(legend.position = "none")+
+  NULL
+p_LA
 
+p_Lmass<- ggplot(mod_data)+
+  geom_jitter(data = mod_data, aes(x= treat, y =(mass), colour = treat), alpha = 0.5, width = 0.08)+
+  stat_summary(geom = "crossbar", mapping = aes( x= treat, y =(mass)), fun = "mean", width = 0.3)+
+  facet_wrap(.~ SP_name, ncol = 2, scale = "free")+
+  theme_classic()+
+  theme(strip.background = element_blank(),
+    strip.placement = "outside",
+    strip.text.y = element_text(size = 12))+
+  theme(legend.position = "none")+
+  NULL
+p_Lmass
 
+summary_treatment_effect <- 
+mod_data %>% 
+  group_by(treat, species) %>% 
+  summarise(
+    area = mean(area, na.rm = TRUE),
+    LMA = mean(LMA, na.rm = TRUE),
+    mass = mean(mass, na.rm = TRUE)) %>% 
+  pivot_longer(3:5, names_to = "trait", values_to = "val") %>% 
+  pivot_wider(names_from = treat, values_from = val) %>% 
+  mutate(effect = ( exclosure-control)/control) %>% 
+  arrange(trait, species)
+  
 
+ggplot(summary_treatment_effect, aes(x=trait, y = effect, colour = species))+
+  geom_jitter()
 
+p_Lmass/p_LA/p_LMA
 
-
-
-
-
-
-
-
+ggplot(mod_data)+
+  geom_jitter(data = mod_data, aes(x= treat, y =log(area), colour = treat), alpha = 0.5, width = 0.08)+
+  #stat_summary(geom = "crossbar", mapping = aes( x= treat, y =log(LA)), fun = "mean", width = 0.3)+
+  facet_wrap(.~ site, scale = "free")
 
 ##### models #####
 
 # add model diagnostics and structure from 
 # https://cran.r-project.org/web/packages/multilevelTools/vignettes/lmer-vignette.html
+##### working #####
+head(full_leafdata)
 
 
+
+#outliers
+
+#p_LMA + geom_label_repel(aes(x= treat, y =log(LMA), label = line ), box.padding   = 0.35,  point.padding = 0.5, max.overlaps = 250,  egment.color = 'grey50')
+
+#LMA = 107, 455, 133
+
+#p_LA + geom_label_repel(aes(x= treat, y =log(area), label = line ), box.padding   = 0.35,  point.padding = 0.5, max.overlaps = 250,  egment.color = 'grey50')
+
+                   
+                   
+
+#p_ + geom_label_repel(aes(x= treat, y =log(area), label = line ), box.padding   = 0.35,  point.padding = 0.5, max.overlaps = 250, segment.color = 'grey50')
+
+m1=lmer(log(LMA)~treat*species+(1|site), data=mod_data)
+m2=lmer(log(LMA)~treat+species+(1|site), data=mod_data)
+anova(m1, m2)
+summary(m1)
+summary(m2)
+anova(m1)
+anova(m2)
+
+plot(m1)
+
+
+m3=lmer(log(mass)~treat*species+(1|site), data=mod_data)
+m4=lmer(log(mass)~treat+species+(1|site), data=mod_data)
+anova(m3, m4)
+summary(m3)
+anova(m3)
+plot(m3)
+
+m5=lmer(log(area)~treat*species+(1|site), data=mod_data)
+m6=lmer(log(area)~treat+species+(1|site), data=mod_data)
+anova(m5, m6)
+summary(m5)
+anova(m5)
+
+
+library(sjPlot)
+tab_model( m3, m5, m1, file = "LMERtable.html")
+
+
+##### Individual species models - same results #####
 ##### models - anthyllis #####
 
 dat_an <- full_leafdata[full_leafdata$species == "AN",]
