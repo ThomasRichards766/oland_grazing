@@ -1,9 +1,17 @@
 ##### veg height #####
 
+#packages
 library(readr)
+library(tidyverse)
+library(car)
+library(ggpubr)
+
+#data
 veg_height_21 <- read_delim("veg_height_21.csv",   ";", escape_double = FALSE, trim_ws = TRUE)
 head(veg_height_21)
 
+
+#wrangling
 VH_summary <- 
   veg_height_21 %>% 
   select(-Year) %>% 
@@ -15,6 +23,7 @@ VH_summary <-
 
 VH_summary
 
+#Analyses
 height_wide <- 
   veg_height_21 %>% 
   select(-Year) %>% 
@@ -28,7 +37,7 @@ Anova(mod1)
 summary(mod1)
 
 
-
+#Figure
 P <- ggplot(veg_height_21, aes(x= Treatment, y = VegHeight, colour = Treatment, fill =Treatment))+ #
   #geom_jitter(width = 0.2)+
   geom_dotplot(binaxis='y', stackdir='center')+
@@ -74,34 +83,5 @@ stat.test <- stat.test %>%
 
 
 height_plot + stat_pvalue_manual(stat.test, label = "p.signif")
-
-
-##### working #####
-#vegetation height
-veg_height <- read_delim("veg_height_21.csv",  ";", escape_double = FALSE,  trim_ws = TRUE)
-
-vh <- 
-  veg_height %>% 
-  select(1:3) %>% 
-  filter(Site != "Torpmossen") %>% 
-  group_by(Site, Treatment) %>% 
-  summarise(min = min(VegHeight), max = max(VegHeight), mean = mean(VegHeight), var = sd(VegHeight))
-
-vh
-
-
-ggplot(vh, aes(x= Treatment, y = mean, colour = Site))+
-  geom_jitter(width = 0.05)+
-  ylab("Vegetation Height")+
-  #facet_wrap((.~Site))+
-  theme_classic()
-
-ggplot(veg_height, aes(x= Treatment, y = VegHeight))+
-  geom_violin()+
-  geom_jitter(width = 0.1, alpha = 0.3, aes ( colour = Site))+
-  ylab("Vegetation Height")+
-  #facet_wrap((.~Site))+
-  theme_classic()
-
 
 
