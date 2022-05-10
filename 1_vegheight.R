@@ -6,6 +6,11 @@ library(tidyverse)
 library(car)
 library(ggpubr)
 
+#colour pallette
+col=c("#A11717", "#086387", "#D1AC45")
+
+
+
 #data
 veg_height_21 <- read_delim("veg_height_21.csv",   ";", escape_double = FALSE, trim_ws = TRUE)
 head(veg_height_21)

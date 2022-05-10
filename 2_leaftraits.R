@@ -1,33 +1,46 @@
+# Packages
+library(readxl)
 library(tidyverse)
 library(patchwork)
 library(readr)
-
 library(lme4)
 library(lmerTest)
-library(extraoperators)
-library(JWileymisc)
-library(multilevelTools)
+#library(extraoperators)
+#library(JWileymisc)
+#library(multilevelTools)
+#library(ggrepel)
 
-library(ggrepel)
-
-
+recode <- dplyr::recode
 
 ###### import data #####
 
+#rename cols syntax
+#names(my_data)[1] <- "sepal_length"
+#names(my_data)[2] <- "sepal_width"
+
+
+
+
 #leaf mass data
-leafdata  <- read_table2("Documents/GitHub/oland_grazing/leafmass_data.csv")
+#leafdata  <- read_table("Documents/GitHub/oland_grazing/leafmass_data.csv")
+#leafdata <- read_excel(" leafmass_data.xls")
+leafdata  <- read_table("leafmass_data.csv")
 leafdata$fl_height <- as.numeric(leafdata$fl_height)
+ 
 head(leafdata)
 
 #leaf area data
-leafareaResults <- read_csv("Documents/GitHub/oland_grazing/Results_cleaned.csv")
+#leafareaResults <- read_csv("Documents/GitHub/oland_grazing/Results_cleaned.csv")
+leafareaResults <- read_csv("Results_cleaned.csv")
+#leafareaResults <- read_excel("Results_cleaned.xls", col_types = c("skip", "text", "numeric",   "numeric", "numeric", "numeric",  "numeric", "numeric"))
 head(leafareaResults)
 
 #leaf area summary
-leafareaSummary <- read.csv("Documents/GitHub/oland_grazing/Summary_cleaned.csv")
+#leafareaSummary<- read_excel("Summary_cleaned.xls",   col_types = c("text", "numeric", "numeric",  "numeric", "numeric","numeric", "numeric","numeric"))
+#leafareaSummary <- read_excel("Summary_cleaned.xls")
+leafareaSummary<- read_csv("Summary_cleaned.csv")
 head(leafareaSummary)
-
-
+names(leafareaSummary)
 
 
 
@@ -41,10 +54,10 @@ leaf_wt <-
   mutate(flowering = ifelse(fl_height =="V", 0, 1)) %>% #add new col for vegetative/flowering
   mutate(fl_height = ifelse(fl_height > 0, fl_height, "NA")) %>% # add NA for species with no measurement
   mutate(fl_height = ifelse(fl_height =="V", "NA", fl_height)) %>% # replace V with NA (vegetative is now a new variable)
-  mutate(N = replace_na( N,"2")) %>% 
-  mutate(N = recode(N, '?' = 'NA')) %>% #recode uncertain values as NA
-  mutate(N = as.double(N)) %>% 
-  mutate(treat = recode(treat, E = "exclosure", C = "control", `3` = "exclosure")) %>% #correct error in treatment (3= E)
+ # mutate(N = replace_na( N,2)) %>% 
+  mutate(N = recode(N, "?" = "NA")) %>% #recode uncertain values as NA
+  #mutate(N = as.double(N)) %>% 
+  mutate(treat = recode(treat, "E" = "exclosure", "C" = "control", `3` = "exclosure")) %>% #correct error in treatment (3= E)
   mutate(species = recode(species, PP = "PL")) %>% #correct error in species (pp = PL)
   mutate(rep = recode(rep, O5 = "05", L01 = "01")) %>%  #correct spelling error in replicate (non-numeric)
   select( -ID) %>% 
@@ -53,15 +66,17 @@ leaf_wt <-
 head(leaf_wt)
 
 unique(leaf_wt$N)
+unique(leaf_wt$treat)
 
-leaf_wt[leaf_wt$N == "?",]
+
+
 
 ##### data visualisation #####
-ggplot(leaf_wt, aes(x= treat, y = dry_weight_2 / N, colour = species))+
-  geom_boxplot()+
-  facet_wrap(.~species, scales = "free")+
-  theme_classic()
-#
+#ggplot(leaf_wt, aes(x= treat, y = dry_weight_2 / N, colour = species))+
+#  geom_boxplot()+
+#  facet_wrap(.~species, scales = "free")+
+#  theme_classic()
+##
 #leaf_wt$fl_height <- as.numeric(leaf_wt$fl_height)
 #
 #ggplot(leaf_wt, aes(x= treat, y = fl_height, colour = species))+
@@ -77,13 +92,6 @@ ggplot(leaf_wt, aes(x= treat, y = dry_weight_2 / N, colour = species))+
 #####
 
 
-
-
-
-
-
-
-
 #clean summmary table
 LA_sum <- 
   leafareaSummary %>% 
@@ -95,7 +103,7 @@ LA_sum <-
   separate(code, into =c("treat", "code"), sep = 1) %>% # split ID code into components
   separate(code, into =c("species", "rep"), sep = 2) %>% # split ID code into components
   mutate(treat = recode(treat, E = "exclosure", C = "control", `3` = "exclosure")) %>% #correct error in treatment (3= E)
-  select(site, treat, species, rep, Count, Total.Area)
+  select(site, treat, species, rep, Count,TotalArea= `Total Area` )
 LA_sum
 
 
@@ -124,7 +132,7 @@ unique(leaf_wt$site)
 full_leafdata <- 
   LA %>% 
   left_join(LA_sum) %>%  #add total leaf area 
-  mutate(prop.Area = Area/Total.Area) %>% #calculate proportions of total area for each leaf in image
+  mutate(prop.Area = Area/TotalArea) %>% #calculate proportions of total area for each leaf in image
   left_join(leaf_wt) %>% # add leaf dry weight
   mutate(leaf.Drywt = dry_weight_2/prop.Area) %>% #calculate proportion of total weight based on leaf area
   mutate(SLA = Area/leaf.Drywt) %>% 
@@ -242,7 +250,7 @@ tail(mod_data)
 mod_data <- 
   mod_data %>% 
   filter(site != "MI") %>% 
-filter(!line %in% c(107, 133, 455))
+  filter(!line %in% c(107, 133, 455))
 
 unique(mod_data$site )
 mod_data %>% 
@@ -254,8 +262,8 @@ p_LMA <- ggplot(mod_data)+
   facet_wrap(.~ SP_name, ncol = 2, scale = "free")+
   theme_classic()+
   theme(strip.background = element_blank(),
-    strip.placement = "outside",
-    strip.text.y = element_text(size = 12))+ 
+        strip.placement = "outside",
+        strip.text.y = element_text(size = 12))+ 
   theme(legend.position = "none")+
   NULL
 p_LMA
@@ -266,26 +274,26 @@ p_LA<- ggplot(mod_data)+
   facet_wrap(.~ SP_name, ncol = 2, scale = "free")+
   theme_classic()+
   theme(strip.background = element_blank(),
-    strip.placement = "outside",
-    strip.text.y = element_text(size = 12))+
+        strip.placement = "outside",
+        strip.text.y = element_text(size = 12))+
   theme(legend.position = "none")+
   NULL
 p_LA
 
 p_Lmass<- ggplot(mod_data)+
-  geom_jitter(data = mod_data, aes(x= treat, y =(mass), colour = treat), alpha = 0.5, width = 0.08)+
-  stat_summary(geom = "crossbar", mapping = aes( x= treat, y =(mass)), fun = "mean", width = 0.3)+
+  geom_jitter(data = mod_data, aes(x= treat, y =log(mass), colour = treat), alpha = 0.5, width = 0.08)+
+  stat_summary(geom = "crossbar", mapping = aes( x= treat, y =log(mass)), fun = "mean", width = 0.3)+
   facet_wrap(.~ SP_name, ncol = 2, scale = "free")+
   theme_classic()+
   theme(strip.background = element_blank(),
-    strip.placement = "outside",
-    strip.text.y = element_text(size = 12))+
+        strip.placement = "outside",
+        strip.text.y = element_text(size = 12))+
   theme(legend.position = "none")+
   NULL
 p_Lmass
 
 summary_treatment_effect <- 
-mod_data %>% 
+  mod_data %>% 
   group_by(treat, species) %>% 
   summarise(
     area = mean(area, na.rm = TRUE),
@@ -295,7 +303,7 @@ mod_data %>%
   pivot_wider(names_from = treat, values_from = val) %>% 
   mutate(effect = ( exclosure-control)/control) %>% 
   arrange(trait, species)
-  
+
 
 ggplot(summary_treatment_effect, aes(x=trait, y = effect, colour = species))+
   geom_jitter()
@@ -324,8 +332,8 @@ head(full_leafdata)
 
 #p_LA + geom_label_repel(aes(x= treat, y =log(area), label = line ), box.padding   = 0.35,  point.padding = 0.5, max.overlaps = 250,  egment.color = 'grey50')
 
-                   
-                   
+
+
 
 #p_ + geom_label_repel(aes(x= treat, y =log(area), label = line ), box.padding   = 0.35,  point.padding = 0.5, max.overlaps = 250, segment.color = 'grey50')
 
