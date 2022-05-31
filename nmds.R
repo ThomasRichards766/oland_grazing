@@ -8,15 +8,15 @@ library(vegan)
 ##### data ####
 
 #species datasets
-shrub_data <- read_delim("shrub_data.csv", ";", escape_double = FALSE, trim_ws = TRUE)
+shrub_data <- read_delim("shrub_data.csv", ",", escape_double = FALSE, trim_ws = TRUE)
 shrub_data <- as.data.frame(shrub_data)
 head(shrub_data)
 str(shrub_data)
-rename(shrub_data, treatment = treat)
+rename(shrub_data, treat= treatment )
 
 
 herb_data <- read_csv("herb_data.csv")
-herb_data <- as.data.frame(herb_data)
+herb_data <- as.data.frame(herb_data[, 1:6])
 head(herb_data)
 str(herb_data)
 
@@ -34,13 +34,13 @@ head(vegcount)
 vegcount[1:14,3:15]
 names <- names(vegcount)[3:15]
 
-community_matrix=as.matrix(vegcount[,3:15] , dimnames=list(paste("community",1:14,sep=""), names))
+community_matrix=as.matrix(vegcount[1:14,3:15] , dimnames=list(paste("community",1:14,sep=""), names))
 
 str(community_matrix)
 
 
 #run mds
-mds <- metaMDS(community_matrix, distance = "bray") #, autotransform = FALSE
+mds <- metaMDS(community_matrix, distance = "bray",  autotransform = FALSE) #, 
 plot(mds)
 mds
 
@@ -66,7 +66,7 @@ ind
 head(vegcount)
 
 site.scrs <- as.data.frame(scores(mds, display = "sites")) #save NMDS results into dataframe
-site.scrs <- cbind( vegcount[,1:2], site.scrs) #add grouping variable "Management" to dataframe
+site.scrs <- cbind( vegcount[1:14,1:2], site.scrs) #add grouping variable "Management" to dataframe
 
 
 #centroids
@@ -88,5 +88,17 @@ stressplot(mds)
 
 
 #test statistics - treatment effect
-div <- adonis2(community_matrix ~ Treatment , data = vh, permutations = 9999, method="bray")
+
+#adonis: Permutational Multivariate Analysis of Variance Using Distance Matrices 
+#(permutational or non-parametric MANOVA) 
+div <- adonis2(community_matrix ~ treatment , data = segs, permutations = 10000, method="bray")
 div
+citation("vegan")
+
+
+data(dune)
+data(dune.env)
+## default test by terms
+adonis2(dune ~ Management*A1, data = dune.env)
+## overall tests
+adonis2(dune ~ Management*A1, data = dune.env, by = NULL)
